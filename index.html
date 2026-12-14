@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股盤前檢查</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #1d2330; --sub: #667085; --line: #e4e7ec;
+    --bull: #d92d20; --bear: #12a150; --neutral: #667085; --calm: #2e7cf6; --volatile: #f08c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11141a; --card: #1b2029; --text: #eef0f4; --sub: #9aa3b2; --line: #2a303b;
+            --bull: #f04438; --bear: #2ec27e; --neutral: #8a94a6; --calm: #5b9bff; --volatile: #ffa21f; }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    line-height: 1.5; -webkit-text-size-adjust: 100%;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 40px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0; }
+  .updated { font-size: 14px; color: var(--sub); }
+
+  .banner { display: none; background: #fff4e5; color: #7a4a00; border: 1px solid #ffd8a8; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { .banner { background: #3a2a10; color: #ffd8a8; border-color: #5c4318; } }
+
+  .hero { border-radius: 20px; padding: 28px 22px; text-align: center; color: #fff; background: var(--neutral); }
+  .hero.bull { background: var(--bull); }
+  .hero.bear { background: var(--bear); }
+  .hero.neutral { background: var(--neutral); }
+  .hero.none { background: var(--neutral); }
+  .hero.stale { opacity: .55; }
+  .hero .cap { font-size: 15px; opacity: .9; letter-spacing: .1em; }
+  .hero .big { font-size: clamp(56px, 18vw, 96px); font-weight: 800; line-height: 1.1; margin: 6px 0 8px; letter-spacing: .05em; }
+  .hero .summary { font-size: 16px; }
+  .hero .vol { display: inline-block; margin-top: 14px; padding: 5px 14px; border-radius: 999px; background: rgba(255,255,255,.22); font-size: 15px; font-weight: 600; }
+
+  .grid { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+  .card.stale { opacity: .6; }
+  .card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card .name { font-size: 15px; font-weight: 700; }
+  .tag { font-size: 13px; font-weight: 700; color: #fff; padding: 2px 10px; border-radius: 999px; background: var(--neutral); white-space: nowrap; }
+  .tag.bull { background: var(--bull); } .tag.bear { background: var(--bear); }
+  .tag.neutral { background: var(--neutral); } .tag.calm { background: var(--calm); }
+  .tag.volatile { background: var(--volatile); } .tag.missing { background: var(--sub); }
+  .card .headline { font-size: 18px; font-weight: 700; margin: 10px 0 4px; }
+  .card .detail { font-size: 13px; color: var(--sub); }
+  .card .asof { font-size: 12px; color: var(--sub); margin-top: 6px; }
+
+  footer { margin-top: 18px; font-size: 12px; color: var(--sub); }
+  footer p { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>台股盤前檢查</h1>
+    <div class="updated" id="updated">讀取中…</div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="hero none" id="hero">
+    <div class="cap">今日開盤氣氛</div>
+    <div class="big" id="heroLabel">…</div>
+    <div class="summary" id="heroSummary"></div>
+    <div class="vol" id="heroVol" style="display:none"></div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+
+  <footer>
+    <p>判斷規則：美股那斯達克與道瓊同漲偏多、同跌偏空；試撮上漲家數多偏多、下跌多偏空；台指期夜盤漲跌價為正偏多（收紅）、為負偏空（收黑）；VIX 高於 20 代表波動較大（只顯示，不計入偏多偏空）。</p>
+    <p>色彩採台灣習慣：紅色代表漲、偏多；綠色代表跌、偏空。</p>
+    <p>資料來自 Yahoo 財經、證交所、期交所，可能有延遲或缺漏，僅供參考，不構成投資建議。</p>
+  </footer>
+</div>
+
+<script>
+const ITEMS = [
+  { key: "us",      name: "① 美股" },
+  { key: "vix",     name: "② VIX 恐慌指數" },
+  { key: "preopen", name: "③ 台股試撮" },
+  { key: "night",   name: "④ 台指期夜盤" },
+];
+
+function candidateUrls() {
+  const t = Date.now();
+  const urls = [];
+  const host = location.hostname;
+  const parts = location.pathname.split("/").filter(Boolean);
+  // GitHub Pages 網址：自動換成 raw 網址，這樣資料更新後不用等網站重新發布
+  if (host.endsWith(".github.io") && parts.length && !parts[0].includes(".")) {
+    urls.push(`https://raw.githubusercontent.com/${host.split(".")[0]}/${parts[0]}/main/data.json?t=${t}`);
+  }
+  urls.push(`data.json?t=${t}`);
+  return urls;
+}
+
+async function loadData() {
+  for (const u of candidateUrls()) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (r.ok) return await r.json();
+    } catch (e) { /* 試下一個網址 */ }
+  }
+  return null;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function taipeiNow() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return p; // YYYY-MM-DD
+}
+
+function render(d) {
+  const hero = document.getElementById("hero");
+  const banner = document.getElementById("banner");
+
+  if (!d) {
+    document.getElementById("updated").textContent = "";
+    document.getElementById("heroLabel").textContent = "尚無資料";
+    document.getElementById("heroSummary").textContent = "請先到 GitHub 的 Actions 頁面手動執行一次更新。";
+    return;
+  }
+
+  const stale = d.trading_date !== taipeiNow();
+  const u = new Date(d.updated_at);
+  document.getElementById("updated").textContent =
+    "更新時間 " + u.toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  if (stale) {
+    banner.style.display = "block";
+    banner.textContent = `目前顯示的是 ${d.trading_date} 的資料。開盤日 08:45 前後會更新；若今天休市則不會更新。`;
+  }
+
+  const c = d.conclusion;
+  hero.className = "hero " + c.tone + (stale ? " stale" : "");
+  document.getElementById("heroLabel").textContent = c.label;
+  document.getElementById("heroSummary").textContent = c.summary;
+  const vol = document.getElementById("heroVol");
+  if (d.volatility && d.volatility.signal !== "none") {
+    vol.style.display = "inline-block";
+    vol.textContent = "盤勢波動：" + d.volatility.label;
+  }
+
+  const grid = document.getElementById("grid");
+  grid.textContent = "";
+  for (const it of ITEMS) {
+    const x = (d.items || {})[it.key] || { status: "missing", reason: "沒有資料" };
+    const card = el("div", "card" + (stale ? " stale" : ""));
+    const top = el("div", "top");
+    top.append(el("div", "name", it.name));
+    if (x.status === "ok") {
+      top.append(el("span", "tag " + x.signal, x.label));
+      card.append(top, el("div", "headline", x.headline), el("div", "detail", x.detail));
+      if (x.asof) card.append(el("div", "asof", "資料時間：" + x.asof));
+    } else {
+      top.append(el("span", "tag missing", "資料暫缺"));
+      card.append(top, el("div", "headline", "—"), el("div", "detail", x.reason || ""));
+    }
+    grid.append(card);
+  }
+}
+
+loadData().then(render);
+</script>
+</body>
+</html>
