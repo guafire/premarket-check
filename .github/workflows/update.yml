@@ -1,0 +1,27 @@
+name: 更新盤前檢查
+on:
+  schedule:
+    - cron: "40 0 * * 1-5"   # 台灣時間 08:40，週一到週五
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "強制更新（休市日也執行，測試用）"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓取資料
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: python3 fetch_data.py
+      - name: 存檔
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data.json
+          git diff --staged --quiet || (git commit -m "update $(date -u +%F-%H%M)" && git push)
