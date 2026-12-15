@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -40,7 +41,7 @@ MIN_PREOPEN_STOCKS = 30  # 取得試撮價的股票少於這個數字，就當�
 
 # ---------------------------------------------------------------- 基本工具
 def fetch(url, data=None, headers=None, opener=None, retries=3, timeout=25):
-    """下載網址內容（失敗會自動重試 3 次）。"""
+    """下載網址內容（暫時性錯誤會自動重試；錯誤訊息會帶上網址，方便除錯）。"""
     h = dict(UA)
     h.update(headers or {})
     body = urllib.parse.urlencode(data).encode() if data is not None else None
@@ -51,8 +52,17 @@ def fetch(url, data=None, headers=None, opener=None, retries=3, timeout=25):
             opener_open = opener.open if opener else urllib.request.urlopen
             with opener_open(req, timeout=timeout) as r:
                 return r.read()
+        except urllib.error.HTTPError as e:
+            try:
+                snippet = e.read()[:120].decode("utf-8", errors="replace")
+            except Exception:  # noqa: BLE001
+                snippet = ""
+            last = RuntimeError(f"HTTP {e.code} {e.reason or ''} 網址={url[:100]} 回應={snippet!r}")
+            if e.code in (400, 401, 403, 404):  # 重試也不會好，直接回報
+                raise last
+            time.sleep(2 * (i + 1))
         except Exception as e:  # noqa: BLE001
-            last = e
+            last = RuntimeError(f"{type(e).__name__}: {e} 網址={url[:100]}")
             time.sleep(2 * (i + 1))
     raise last
 
@@ -213,21 +223,39 @@ def num(x):
         return None
 
 
-def get_preopen(now):
-    if now.hour >= 9:
+def get_preopen(now, force=False):
+    test_mode = now.hour >= 9
+    if test_mode and not force:
         return {"status": "missing", "reason": "已過 09:00，試撮已結束，這項不適用"}
 
     cj = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
-    fetch("https://mis.twse.com.tw/stock/index.jsp", opener=opener)  # 先拿 cookie
+    try:
+        fetch("https://mis.twse.com.tw/stock/index.jsp", opener=opener)  # 先拿 cookie
+    except Exception as e:  # noqa: BLE001
+        print(f"[試撮] 取得 cookie 失敗（仍繼續嘗試）：{e}", file=sys.stderr)
 
     ex = "|".join(f"tse_{c}.tw" for c in BASKET)
-    url = (
-        "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch="
+    query = (
+        "/stock/api/getStockInfo.jsp?ex_ch="
         + urllib.parse.quote(ex, safe="|_.")
         + f"&json=1&delay=0&_={int(time.time() * 1000)}"
     )
-    j = json.loads(fetch(url, opener=opener, headers={"Referer": "https://mis.twse.com.tw/stock/fibest.jsp"}))
+    j, errors = None, []
+    for scheme in ("https", "http"):
+        try:
+            raw = fetch(
+                f"{scheme}://mis.twse.com.tw" + query,
+                opener=opener,
+                headers={"Referer": "https://mis.twse.com.tw/stock/fibest.jsp"},
+            )
+            j = json.loads(raw)
+            break
+        except Exception as e:  # noqa: BLE001
+            errors.append(str(e))
+            print(f"[試撮] {scheme} 失敗：{e}", file=sys.stderr)
+    if j is None:
+        raise ValueError(" ／ ".join(errors)[:300])
     arr = j.get("msgArray") or []
     if arr:  # 留一筆原始資料在紀錄裡，方便日後檢查欄位
         print("[試撮] 範例原始資料：", json.dumps(arr[0], ensure_ascii=False)[:600])
@@ -259,7 +287,7 @@ def get_preopen(now):
         "signal": signal,
         "label": label,
         "headline": f"上漲 {up} 家　下跌 {down} 家",
-        "detail": f"大型權值股 {used} 檔樣本（非全市場），持平 {flat} 家",
+        "detail": f"大型權值股 {used} 檔樣本（非全市場），持平 {flat} 家" + ("　【測試模式：已開盤，非試撮】" if test_mode else ""),
         "asof": now.strftime("%Y-%m-%d %H:%M"),
     }
 
@@ -302,7 +330,7 @@ def main():
     items = {
         "us": safe("美股", get_us),
         "vix": safe("VIX", get_vix),
-        "preopen": safe("試撮", lambda: get_preopen(now)),
+        "preopen": safe("試撮", lambda: get_preopen(now, force)),
         "night": night,
     }
     for k, v in items.items():
