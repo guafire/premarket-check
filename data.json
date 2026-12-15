@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-15T08:51:41+08:00",
+  "updated_at": "2026-12-15T09:00:38+08:00",
   "trading_date": "2026-12-15",
   "conclusion": {
     "label": "偏空",
@@ -33,7 +33,7 @@
     },
     "preopen": {
       "status": "missing",
-      "reason": "HTTP Error 404: "
+      "reason": "已過 09:00，試撮已結束，這項不適用"
     },
     "night": {
       "status": "ok",
