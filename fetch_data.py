@@ -288,6 +288,7 @@ def get_preopen(now, force=False):
         "label": label,
         "headline": f"上漲 {up} 家　下跌 {down} 家",
         "detail": f"大型權值股 {used} 檔樣本（非全市場），持平 {flat} 家" + ("　【測試模式：已開盤，非試撮】" if test_mode else ""),
+        "live": not test_mode,
         "asof": now.strftime("%Y-%m-%d %H:%M"),
     }
 
@@ -309,6 +310,14 @@ def conclude(items):
     if n < 3:
         summary += f"（有 {3 - n} 項資料暫缺）"
     return {"label": label, "tone": tone, "bull": bull, "bear": bear, "neutral": neu, "available": n, "summary": summary}
+
+
+def load_existing():
+    try:
+        with open(OUT_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:  # noqa: BLE001
+        return None
 
 
 # ---------------------------------------------------------------- 主程式
@@ -341,13 +350,30 @@ def main():
         return 1
 
     vix = items["vix"]
+    # 「完整的盤前資料」：美股、試撮、夜盤三項都成功，而且試撮是開盤前抓的
+    complete = (
+        all(items[k].get("status") == "ok" for k in ("us", "preopen", "night"))
+        and items["preopen"].get("live") is True
+    )
     out = {
         "updated_at": now.isoformat(timespec="seconds"),
         "trading_date": today.strftime("%Y-%m-%d"),
+        "complete": complete,
         "conclusion": conclude(items),
         "volatility": {"label": vix.get("label", "資料暫缺"), "signal": vix.get("signal", "none")},
         "items": items,
     }
+    old = load_existing()
+    if (
+        not force
+        and not complete
+        and old
+        and old.get("trading_date") == out["trading_date"]
+        and old.get("complete")
+    ):
+        print("今天已經有完整的盤前資料，這次抓到的比較不完整（可能是排程太晚），保留舊資料，不覆蓋。")
+        return 0
+
     with open(OUT_PATH, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
     print("已寫入 data.json，結論：", out["conclusion"]["label"])
