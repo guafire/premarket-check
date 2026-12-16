@@ -51,6 +51,27 @@
   .card .detail { font-size: 13px; color: var(--sub); }
   .card .asof { font-size: 12px; color: var(--sub); margin-top: 6px; }
 
+
+  .hist { margin-top: 26px; }
+  .hist h2 { font-size: 18px; margin: 0 0 4px; }
+  .hist .note { font-size: 13px; color: var(--sub); margin: 4px 0 10px; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0 12px; }
+  .tabs button { border: 0; background: transparent; color: var(--sub); font: inherit; font-size: 14px; padding: 6px 16px; cursor: pointer; }
+  .tabs button.on { background: var(--text); color: var(--bg); font-weight: 700; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; white-space: nowrap; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; color: var(--sub); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; }
+  .c-bull, .c-up { color: var(--bull); font-weight: 700; }
+  .c-bear, .c-down { color: var(--bear); font-weight: 700; }
+  .c-neutral, .c-flat { color: var(--sub); }
+  .ok { color: var(--bull); font-weight: 700; }
+  .ng { color: var(--bear); font-weight: 700; }
+  .base { font-size: 13px; color: var(--sub); margin: 10px 0 0; }
+  h3.sub { font-size: 15px; margin: 22px 0 8px; }
+
   footer { margin-top: 18px; font-size: 12px; color: var(--sub); }
   footer p { margin: 4px 0; }
 </style>
@@ -73,8 +94,22 @@
 
   <section class="grid" id="grid"></section>
 
+  <section class="hist" id="hist">
+    <h2>歷史統計：判斷準不準？</h2>
+    <div class="note" id="histNote">讀取中…</div>
+    <div class="tabs" id="tabs">
+      <button type="button" id="tabOpen" class="on">開盤方向（主要）</button>
+      <button type="button" id="tabClose">收盤方向（輔助）</button>
+    </div>
+    <div class="scroll"><table id="statsTable"></table></div>
+    <div class="base" id="baseNote"></div>
+    <h3 class="sub">最近 20 個開盤日</h3>
+    <div class="scroll"><table id="recentTable"></table></div>
+  </section>
+
   <footer>
     <p>判斷規則：美股那斯達克與道瓊同漲偏多、同跌偏空；試撮上漲家數多偏多、下跌多偏空；台指期夜盤漲跌價為正偏多（收紅）、為負偏空（收黑）；VIX 高於 20 代表波動較大（只顯示，不計入偏多偏空）。</p>
+    <p>歷史統計：每天早上存下當天的判斷，收盤後（約 14:10）補上加權指數的實際走勢。「開高／開低」是開盤價對前一日收盤價，「收紅／收黑」是收盤價對前一日收盤價；判斷為中性、或實際剛好平盤的日子不列入計算；綜合判斷只統計三項都有資料的日子（表中標 * 的為資料不完整）。</p>
     <p>色彩採台灣習慣：紅色代表漲、偏多；綠色代表跌、偏空。</p>
     <p>資料來自 Yahoo 財經、證交所、期交所，可能有延遲或缺漏，僅供參考，不構成投資建議。</p>
   </footer>
@@ -88,21 +123,21 @@ const ITEMS = [
   { key: "night",   name: "④ 台指期夜盤" },
 ];
 
-function candidateUrls() {
+function candidateUrls(name) {
   const t = Date.now();
   const urls = [];
   const host = location.hostname;
   const parts = location.pathname.split("/").filter(Boolean);
   // GitHub Pages 網址：自動換成 raw 網址，這樣資料更新後不用等網站重新發布
   if (host.endsWith(".github.io") && parts.length && !parts[0].includes(".")) {
-    urls.push(`https://raw.githubusercontent.com/${host.split(".")[0]}/${parts[0]}/main/data.json?t=${t}`);
+    urls.push(`https://raw.githubusercontent.com/${host.split(".")[0]}/${parts[0]}/main/${name}?t=${t}`);
   }
-  urls.push(`data.json?t=${t}`);
+  urls.push(`${name}?t=${t}`);
   return urls;
 }
 
-async function loadData() {
-  for (const u of candidateUrls()) {
+async function loadJson(name) {
+  for (const u of candidateUrls(name)) {
     try {
       const r = await fetch(u, { cache: "no-store" });
       if (r.ok) return await r.json();
@@ -173,7 +208,139 @@ function render(d) {
   }
 }
 
-loadData().then(render);
+
+
+// ------------------------------------------------------------ 歷史統計
+const LABEL = { bull: "偏多", bear: "偏空", neutral: "中性" };
+let HIST = [];
+let METRIC = "open_dir"; // open_dir（開盤方向）或 close_dir（收盤方向）
+
+function words() {
+  return METRIC === "open_dir" ? { up: "開高", down: "開低" } : { up: "收紅", down: "收黑" };
+}
+
+// 回傳 true（猜中）、false（猜錯）、null（不列入計算）
+function judge(sig, dir) {
+  if (!dir || dir === "flat") return null;
+  if (sig === "bull") return dir === "up";
+  if (sig === "bear") return dir === "down";
+  return null;
+}
+
+function tally(records, getSig) {
+  const t = { bullHit: 0, bullN: 0, bearHit: 0, bearN: 0 };
+  for (const r of records) {
+    if (!r.actual) continue;
+    const sig = getSig(r);
+    const res = judge(sig, r.actual[METRIC]);
+    if (res === null) continue;
+    if (sig === "bull") { t.bullN++; if (res) t.bullHit++; }
+    else { t.bearN++; if (res) t.bearHit++; }
+  }
+  return t;
+}
+
+function ratio(hit, n) {
+  return n ? `${hit}／${n}（${Math.round(hit / n * 100)}%）` : "—";
+}
+
+function fmtPct(x) {
+  if (x === null || x === undefined) return "—";
+  const a = x > 0 ? "▲" : x < 0 ? "▼" : "";
+  return `${a}${Math.abs(x).toFixed(2)}%`;
+}
+
+function sigCell(sig) {
+  const td = el("td", sig ? "c-" + sig : "c-neutral", sig ? LABEL[sig] : "—");
+  return td;
+}
+
+function renderStats() {
+  const w = words();
+  const done = HIST.filter(r => r.actual);
+  const complete = done.filter(r => r.complete);
+
+  document.getElementById("histNote").textContent = HIST.length
+    ? `已記錄 ${HIST.length} 個開盤日，其中 ${done.length} 天已有大盤結果。` +
+      (done.length < 30 ? "樣本還少（建議累積 30 天以上），目前數字只是參考，不要太早下結論。" : "")
+    : "還沒有紀錄。從下一個開盤日早上開始累積，收盤後會補上大盤結果。";
+
+  const table = document.getElementById("statsTable");
+  table.textContent = "";
+  const thead = el("thead"); const hr = el("tr");
+  hr.append(el("th", "", "指標"), el("th", "num", `偏多 → ${w.up}`), el("th", "num", `偏空 → ${w.down}`), el("th", "num", "合計命中率"));
+  thead.append(hr);
+  const tbody = el("tbody");
+  const rows = [
+    ["綜合判斷", complete, r => r.conclusion.tone],
+    ["① 美股", done, r => r.signals.us],
+    ["③ 試撮", done, r => r.signals.preopen],
+    ["④ 夜盤", done, r => r.signals.night],
+  ];
+  for (const [name, recs, getSig] of rows) {
+    const t = tally(recs, getSig);
+    const tr = el("tr");
+    tr.append(el("td", "", name),
+      el("td", "num", ratio(t.bullHit, t.bullN)),
+      el("td", "num", ratio(t.bearHit, t.bearN)),
+      el("td", "num", ratio(t.bullHit + t.bearHit, t.bullN + t.bearN)));
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+
+  const withDir = done.filter(r => r.actual[METRIC]);
+  const up = withDir.filter(r => r.actual[METRIC] === "up").length;
+  const down = withDir.filter(r => r.actual[METRIC] === "down").length;
+  const flat = withDir.length - up - down;
+  document.getElementById("baseNote").textContent = withDir.length
+    ? `基準線：${withDir.length} 個有結果的開盤日裡，${w.up} ${up} 天（${Math.round(up / withDir.length * 100)}%）、${w.down} ${down} 天（${Math.round(down / withDir.length * 100)}%）、平盤 ${flat} 天。` +
+      `如果每天都猜偏多，命中率大約就是 ${w.up}的比例，判斷規則要明顯高過基準才有價值。`
+    : "";
+
+  // 最近 20 天
+  const rt = document.getElementById("recentTable");
+  rt.textContent = "";
+  const th2 = el("thead"); const h2 = el("tr");
+  ["日期", "綜合", "美股", "試撮", "夜盤"].forEach(x => h2.append(el("th", "", x)));
+  h2.append(el("th", "num", "開盤"), el("th", "num", "收盤"), el("th", "", "結果"));
+  th2.append(h2);
+  const tb2 = el("tbody");
+  const recent = HIST.slice(-20).reverse();
+  if (!recent.length) {
+    const tr = el("tr"); const td = el("td", "c-neutral", "尚無資料"); td.colSpan = 8; tr.append(td); tb2.append(tr);
+  }
+  for (const r of recent) {
+    const tr = el("tr");
+    tr.append(el("td", "", r.date.slice(5).replace("-", "/")));
+    const tone = r.conclusion.tone;
+    tr.append(el("td", tone === "none" ? "c-neutral" : "c-" + tone, (LABEL[tone] || "資料不足") + (r.complete ? "" : " *")));
+    tr.append(sigCell(r.signals.us), sigCell(r.signals.preopen), sigCell(r.signals.night));
+    const a = r.actual;
+    tr.append(el("td", "num " + (a ? "c-" + a.open_dir : "c-neutral"), a ? fmtPct(a.open_pct) : "待收盤"));
+    tr.append(el("td", "num " + (a ? "c-" + a.close_dir : "c-neutral"), a ? fmtPct(a.close_pct) : "待收盤"));
+    let mark = "—", cls = "c-neutral";
+    if (a && r.complete) {
+      const res = judge(tone, a[METRIC]);
+      if (res === true) { mark = "✓ 猜中"; cls = "ok"; }
+      else if (res === false) { mark = "✗ 猜錯"; cls = "ng"; }
+    }
+    tr.append(el("td", cls, mark));
+    tb2.append(tr);
+  }
+  rt.append(th2, tb2);
+}
+
+function setMetric(m) {
+  METRIC = m;
+  document.getElementById("tabOpen").className = m === "open_dir" ? "on" : "";
+  document.getElementById("tabClose").className = m === "close_dir" ? "on" : "";
+  renderStats();
+}
+document.getElementById("tabOpen").addEventListener("click", () => setMetric("open_dir"));
+document.getElementById("tabClose").addEventListener("click", () => setMetric("close_dir"));
+
+loadJson("data.json").then(render);
+loadJson("history.json").then(h => { HIST = (h && h.records) || []; renderStats(); });
 </script>
 </body>
 </html>
