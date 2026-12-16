@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T09:42:53+08:00",
+  "updated_at": "2026-12-16T09:54:15+08:00",
   "trading_date": "2026-12-16",
   "complete": false,
   "conclusion": {
@@ -28,13 +28,14 @@
       "status": "ok",
       "signal": "volatile",
       "label": "波動較大",
+      "value": 25.4,
       "headline": "VIX 25.40",
       "detail": "高於 20 代表今天波動可能較大",
       "asof": "2026-12-15"
     },
     "preopen": {
       "status": "missing",
-      "reason": "已過 09:00，試撮已結束，這項不適用"
+      "reason": "只取得 5 檔的試撮價（至少需要 30 檔）"
     },
     "night": {
       "status": "ok",
