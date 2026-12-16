@@ -1,6 +1,7 @@
 {
-  "updated_at": "2026-12-16T09:21:37+08:00",
+  "updated_at": "2026-12-16T09:42:53+08:00",
   "trading_date": "2026-12-16",
+  "complete": false,
   "conclusion": {
     "label": "偏空",
     "tone": "bear",
