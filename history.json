@@ -50,6 +50,15 @@
    "vix": {
     "value": 20.38,
     "signal": "volatile"
+   },
+   "actual": {
+    "prev_close": 38267.23,
+    "open": 39030.44,
+    "close": 38437.38,
+    "open_pct": 1.99,
+    "close_pct": 0.44,
+    "open_dir": "up",
+    "close_dir": "up"
    }
   }
  ]
