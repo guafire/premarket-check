@@ -60,6 +60,27 @@
     "open_dir": "up",
     "close_dir": "up"
    }
+  },
+  {
+   "date": "2026-12-21",
+   "complete": true,
+   "conclusion": {
+    "label": "偏多",
+    "tone": "bull",
+    "bull": 3,
+    "bear": 0,
+    "neutral": 0,
+    "available": 3
+   },
+   "signals": {
+    "us": "bull",
+    "preopen": "bull",
+    "night": "bull"
+   },
+   "vix": {
+    "value": 17.39,
+    "signal": "calm"
+   }
   }
  ]
 }
