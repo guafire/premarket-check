@@ -120,6 +120,27 @@
     "open_dir": "down",
     "close_dir": "down"
    }
+  },
+  {
+   "date": "2026-12-23",
+   "complete": true,
+   "conclusion": {
+    "label": "偏空",
+    "tone": "bear",
+    "bull": 0,
+    "bear": 2,
+    "neutral": 1,
+    "available": 3
+   },
+   "signals": {
+    "us": "neutral",
+    "preopen": "bear",
+    "night": "bear"
+   },
+   "vix": {
+    "value": 17.35,
+    "signal": "calm"
+   }
   }
  ]
 }
