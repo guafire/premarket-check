@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-23T08:43:17+08:00",
-  "trading_date": "2026-12-23",
+  "updated_at": "2026-12-24T08:43:15+08:00",
+  "trading_date": "2026-12-24",
   "complete": true,
   "conclusion": {
-    "label": "偏空",
-    "tone": "bear",
-    "bull": 0,
-    "bear": 2,
-    "neutral": 1,
+    "label": "偏多",
+    "tone": "bull",
+    "bull": 3,
+    "bear": 0,
+    "neutral": 0,
     "available": 3,
-    "summary": "3 項方向判斷中：0 項偏多、2 項偏空、1 項中性"
+    "summary": "3 項方向判斷中：3 項偏多、0 項偏空"
   },
   "volatility": {
     "label": "波動較小",
@@ -18,37 +18,37 @@
   "items": {
     "us": {
       "status": "ok",
-      "signal": "neutral",
-      "label": "中性",
-      "headline": "那斯達克 ▼1.08%　道瓊 ▲0.45%",
-      "detail": "那斯達克 24,745.98／道瓊 49,799.83",
-      "asof": "2026-12-22"
+      "signal": "bull",
+      "label": "偏多",
+      "headline": "那斯達克 ▲1.14%　道瓊 ▲0.65%",
+      "detail": "那斯達克 25,028.96／道瓊 50,106.46",
+      "asof": "2026-12-23"
     },
     "vix": {
       "status": "ok",
       "signal": "calm",
       "label": "波動較小",
-      "value": 17.35,
-      "headline": "VIX 17.35",
+      "value": 15.68,
+      "headline": "VIX 15.68",
       "detail": "低於 20，盤勢相對穩定",
-      "asof": "2026-12-22"
+      "asof": "2026-12-23"
     },
     "preopen": {
       "status": "ok",
-      "signal": "bear",
-      "label": "偏空",
-      "headline": "上漲 13 家　下跌 22 家",
-      "detail": "大型權值股 50 檔樣本（非全市場），持平 15 家",
+      "signal": "bull",
+      "label": "偏多",
+      "headline": "上漲 35 家　下跌 5 家",
+      "detail": "大型權值股 50 檔樣本（非全市場），持平 10 家",
       "live": true,
-      "asof": "2026-12-23 08:43"
+      "asof": "2026-12-24 08:43"
     },
     "night": {
       "status": "ok",
-      "signal": "bear",
-      "label": "偏空",
-      "headline": "夜盤收黑　▼334 點（▼0.86%）",
-      "detail": "臺股期貨 202701 契約，最後成交 38,592",
-      "asof": "2026-12-23"
+      "signal": "bull",
+      "label": "偏多",
+      "headline": "夜盤收紅　▲798 點（▲2.14%）",
+      "detail": "臺股期貨 202701 契約，最後成交 38,162",
+      "asof": "2026-12-24"
     }
   }
 }
