@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-24T08:43:15+08:00",
-  "trading_date": "2026-12-24",
-  "complete": true,
+  "updated_at": "2026-12-25T08:43:29+08:00",
+  "trading_date": "2026-12-25",
+  "complete": false,
   "conclusion": {
     "label": "偏多",
     "tone": "bull",
-    "bull": 3,
+    "bull": 2,
     "bear": 0,
     "neutral": 0,
-    "available": 3,
-    "summary": "3 項方向判斷中：3 項偏多、0 項偏空"
+    "available": 2,
+    "summary": "2 項方向判斷中：2 項偏多、0 項偏空（有 1 項資料暫缺）"
   },
   "volatility": {
     "label": "波動較小",
@@ -20,35 +20,31 @@
       "status": "ok",
       "signal": "bull",
       "label": "偏多",
-      "headline": "那斯達克 ▲1.14%　道瓊 ▲0.65%",
-      "detail": "那斯達克 25,028.96／道瓊 50,106.46",
-      "asof": "2026-12-23"
+      "headline": "那斯達克 ▲0.63%　道瓊 ▲0.86%",
+      "detail": "那斯達克 25,187.15／道瓊 50,539.15",
+      "asof": "2026-12-24"
     },
     "vix": {
       "status": "ok",
       "signal": "calm",
       "label": "波動較小",
-      "value": 15.68,
-      "headline": "VIX 15.68",
+      "value": 14.82,
+      "headline": "VIX 14.82",
       "detail": "低於 20，盤勢相對穩定",
-      "asof": "2026-12-23"
+      "asof": "2026-12-24"
     },
     "preopen": {
       "status": "ok",
       "signal": "bull",
       "label": "偏多",
-      "headline": "上漲 35 家　下跌 5 家",
-      "detail": "大型權值股 50 檔樣本（非全市場），持平 10 家",
+      "headline": "上漲 33 家　下跌 11 家",
+      "detail": "大型權值股 50 檔樣本（非全市場），持平 6 家",
       "live": true,
-      "asof": "2026-12-24 08:43"
+      "asof": "2026-12-25 08:43"
     },
     "night": {
-      "status": "ok",
-      "signal": "bull",
-      "label": "偏多",
-      "headline": "夜盤收紅　▲798 點（▲2.14%）",
-      "detail": "臺股期貨 202701 契約，最後成交 38,162",
-      "asof": "2026-12-24"
+      "status": "missing",
+      "reason": "HTTP 403 Forbidden 網址=https://www.taifex.com.tw/cht/3/futDailyMarketReport 回應='<!DOCTYPE html><html lang=\"en-US\"><head><title>Just a moment...</title>"
     }
   }
 }
