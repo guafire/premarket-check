@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-25T08:43:29+08:00",
+  "updated_at": "2026-12-25T09:42:34+08:00",
   "trading_date": "2026-12-25",
   "complete": false,
   "conclusion": {
     "label": "偏多",
     "tone": "bull",
-    "bull": 2,
+    "bull": 1,
     "bear": 0,
     "neutral": 0,
-    "available": 2,
-    "summary": "2 項方向判斷中：2 項偏多、0 項偏空（有 1 項資料暫缺）"
+    "available": 1,
+    "summary": "1 項方向判斷中：1 項偏多、0 項偏空（有 2 項資料暫缺）"
   },
   "volatility": {
     "label": "波動較小",
@@ -34,13 +34,8 @@
       "asof": "2026-12-24"
     },
     "preopen": {
-      "status": "ok",
-      "signal": "bull",
-      "label": "偏多",
-      "headline": "上漲 33 家　下跌 11 家",
-      "detail": "大型權值股 50 檔樣本（非全市場），持平 6 家",
-      "live": true,
-      "asof": "2026-12-25 08:43"
+      "status": "missing",
+      "reason": "已過 09:00，試撮已結束，這項不適用"
     },
     "night": {
       "status": "missing",
