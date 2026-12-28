@@ -200,6 +200,15 @@
    "vix": {
     "value": 14.82,
     "signal": "calm"
+   },
+   "actual": {
+    "prev_close": 38040.02,
+    "open": 37965.71,
+    "close": 37870.34,
+    "open_pct": -0.2,
+    "close_pct": -0.45,
+    "open_dir": "down",
+    "close_dir": "down"
    }
   }
  ]
