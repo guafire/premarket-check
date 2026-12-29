@@ -210,6 +210,27 @@
     "open_dir": "down",
     "close_dir": "down"
    }
+  },
+  {
+   "date": "2026-12-29",
+   "complete": true,
+   "conclusion": {
+    "label": "偏多",
+    "tone": "bull",
+    "bull": 2,
+    "bear": 1,
+    "neutral": 0,
+    "available": 3
+   },
+   "signals": {
+    "us": "bear",
+    "preopen": "bull",
+    "night": "bull"
+   },
+   "vix": {
+    "value": 15.43,
+    "signal": "calm"
+   }
   }
  ]
 }
